@@ -1,0 +1,66 @@
+#!/usr/bin/python3 -I
+# SPDX-License-Identifier: GPL-2.0-only
+"""Ativação local via pkexec. Nenhum argumento externo é aceito."""
+
+import fcntl
+import os
+import pwd
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+sys.path.insert(0, "/usr/lib/avell-storm-rgb")
+from compat import BINARY, DEVICE, MODULE, NODE, problems
+
+MARK = Path("/run/avell-storm-rgb.loaded")
+
+
+def activate():
+    raw = os.environ.get("PKEXEC_UID", "")
+    if os.geteuid() != 0 or len(sys.argv) != 1 or not raw.isdecimal():
+        return 2
+    uid = int(raw)
+    if not 0 < uid < 4294967295 or pwd.getpwuid(uid).pw_uid != uid:
+        return 2
+    os.chdir("/")
+    os.umask(0o077)
+    os.environ.clear()
+    os.environ.update(PATH="/usr/sbin:/usr/bin:/sbin:/bin", LC_ALL="C.UTF-8")
+    with open("/run/avell-storm-rgb.lock", "a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        if problems():
+            return 3
+        new = False
+        try:
+            if not NODE.exists():
+                subprocess.run(["/usr/sbin/insmod", BINARY], check=True)
+                new = True
+            if (DEVICE / "driver").resolve().name != MODULE or not NODE.is_file():
+                raise RuntimeError("Controlador RGB ausente.")
+            for _ in range(3):
+                values = list(map(int, NODE.read_text().split()))
+                if (
+                    len(values) != 4
+                    or not all(0 <= x <= 50 for x in values[:3])
+                    or not 0 <= values[3] <= 4
+                ):
+                    raise RuntimeError("Leitura fora da faixa válida.")
+                time.sleep(0.25)
+            os.chmod(NODE, 0o600)
+            os.chown(NODE, uid, 0)
+            if new:
+                MARK.touch()
+        except Exception:
+            if new:
+                subprocess.run(["/usr/sbin/rmmod", MODULE], check=False)
+            raise
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(activate())
+    except Exception as exc:
+        print(exc, file=sys.stderr)
+        sys.exit(4)

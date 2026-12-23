@@ -1,0 +1,12 @@
+#!/bin/sh
+set -eu
+case "$1" in
+  remove|upgrade|deconfigure)
+    if [ -f /run/avell-storm-rgb.loaded ]; then
+      if [ -d /sys/module/avell_storm_rgb ]; then
+        /usr/sbin/rmmod avell_storm_rgb || { echo "Feche o Teclado RGB e tente novamente." >&2; exit 1; }
+      fi
+      /usr/bin/unlink /run/avell-storm-rgb.loaded
+    fi
+    ;;
+esac

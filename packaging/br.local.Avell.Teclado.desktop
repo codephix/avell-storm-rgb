@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=Teclado RGB Avell
+Comment=Escolher cor, brilho e efeitos do teclado do STORM 350
+Exec=/usr/bin/avell-storm-rgb
+Icon=avell-storm-rgb
+Terminal=false
+Categories=Settings;HardwareSettings;
+Keywords=RGB;Teclado;Avell;Luz;STORM;Cor;
+StartupNotify=true
+Actions=Demo;
+
+[Desktop Action Demo]
+Name=Demonstração sem acessar o teclado
+Exec=/usr/bin/avell-storm-rgb --demo

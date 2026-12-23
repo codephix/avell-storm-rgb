@@ -1,0 +1,13 @@
+#!/bin/sh
+set -eu
+app=/usr/lib/avell-storm-rgb
+case "$#" in
+  0) exec /usr/bin/python3 -I "$app/teclado.py" ;;
+  1) case "$1" in
+       --verificar) exec /usr/bin/python3 -I "$app/compat.py" ;;
+       --demo) exec /usr/bin/python3 -I "$app/teclado.py" --demo ;;
+       --help|-h) echo 'Uso: avell-storm-rgb [--verificar | --demo]'; exit 0 ;;
+     esac ;;
+esac
+echo 'Use avell-storm-rgb --help' >&2
+exit 2

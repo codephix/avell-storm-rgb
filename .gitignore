@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+*.ko
+*.o
+*.mod*
+*.cmd
+Module.symvers
+modules.order
+/dist/

@@ -21,7 +21,8 @@ app="$root/usr/lib/avell-storm-rgb"
 doc="$root/usr/share/doc/avell-storm-rgb"
 mkdir -p "$tmp/module" "$tmp/$tag" "$doc" "$root/DEBIAN" "$app" dist
 # Lista fechada de arquivos distribuídos.
-files=(.gitignore LICENSE NOTICE.md README.md painel.png build.sh instalar.sh
+guides=(docs/instalacao.md docs/uso.md docs/diagnostico.md docs/desenvolvimento.md)
+files=("${guides[@]}" .gitignore LICENSE NOTICE.md README.md painel.png build.sh instalar.sh
     app/ativar app/teclado.py app/compat.py app/teclado.svg
     driver/Makefile driver/avell_storm_rgb.c
     packaging/control packaging/prerm packaging/avell-storm-rgb
@@ -46,6 +47,8 @@ install -Dm 644 app/teclado.svg "$root/usr/share/icons/hicolor/scalable/apps/ave
 install -m 644 packaging/control "$root/DEBIAN/"
 install -m 755 packaging/prerm "$root/DEBIAN/"
 install -m 644 README.md NOTICE.md LICENSE painel.png "$doc/"
+mkdir -p "$doc/docs"
+install -m 644 "${guides[@]}" "$doc/docs/"
 cat NOTICE.md LICENSE > "$doc/copyright"
 cp -a "$tmp/$tag" "$doc/source"
 (cd "$root"; find usr -type f -print0 | sort -z | xargs -0 md5sum > DEBIAN/md5sums)

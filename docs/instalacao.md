@@ -4,13 +4,13 @@
 
 ## Escolha o download
 
-A [versão 1.0.0](https://github.com/codephix/avell-storm-rgb/releases/tag/v1.0.0) oferece quatro arquivos do projeto.
+A [versão 1.1.0](https://github.com/codephix/avell-storm-rgb/releases/tag/v1.1.0) oferece quatro arquivos do projeto.
 
 | Arquivo | Quando usar |
 | --- | --- |
-| `avell-storm-rgb_1.0.0_amd64.deb` | Instalar pelo APT no Ubuntu amd64. |
-| `Avell-Storm-RGB-1.0.0-completo.zip` | Levar o instalador, os fontes, a licença e as instruções para outro computador. Extraia o conteúdo em uma pasta vazia. |
-| `avell-storm-rgb-1.0.0-fonte.zip` | Estudar, testar ou compilar a versão publicada. |
+| `avell-storm-rgb_1.1.0_amd64.deb` | Instalar pelo APT no Ubuntu amd64. |
+| `Avell-Storm-RGB-1.1.0-completo.zip` | Levar o instalador, os fontes, a licença e as instruções para outro computador. Extraia o conteúdo em uma pasta vazia. |
+| `avell-storm-rgb-1.1.0-fonte.zip` | Estudar, testar ou compilar a versão publicada. |
 | `SHA256SUMS` | Verificar o instalador e o ZIP de fontes. |
 
 ### Conferir o download
@@ -26,7 +26,7 @@ Se você baixou o ZIP completo, o arquivo de somas fica dentro dele. Após a ext
 ## Instalar o pacote
 
 ```bash
-sudo apt install ./avell-storm-rgb_1.0.0_amd64.deb
+sudo apt install ./avell-storm-rgb_1.1.0_amd64.deb
 avell-storm-rgb --verificar
 ```
 

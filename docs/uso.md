@@ -24,7 +24,26 @@ Use uma das dez amostras, o botão **Escolher outra cor…** ou um valor hexadec
 - **Apagar** interrompe o efeito e desliga a luz. Use esse botão para desligar em vez de selecionar preto.
 - **Restaurar** interrompe o efeito e recupera a cor e o brilho registrados quando o painel se conectou ao teclado.
 
-## Usar efeitos dinâmicos
+## Fazer um degradê
+
+1. Selecione **Degradê personalizado** em **Modo**. Surgirá uma faixa com a transição entre as duas cores.
+2. Use a paleta ou o primeiro campo para escolher a cor de partida, por exemplo `#38BDFF`.
+3. Clique em **Segunda cor…** ou preencha o segundo campo com `#F350CC`. As cores precisam continuar diferentes depois da conversão para os 51 níveis de cada canal.
+4. Selecione uma velocidade e clique em **Aplicar** ou, na demonstração, **Simular**. Todas as teclas mudam juntas, do azul ao rosa e de volta ao azul.
+
+## Escolher um efeito suave
+
+O **Degradê personalizado** leva 40 passos em cada direção. O **Arco-íris suave** parte da tonalidade escolhida e percorre 120 passos. **Respiração** reduz a intensidade dos canais RGB a aproximadamente 15% e volta ao valor inicial. O ajuste de brilho do teclado permanece disponível. Em tons muito escuros ou próximos, o hardware pode reproduzir menos etapas distintas.
+
+| Velocidade | Degradê de ida e volta | Arco-íris completo | Respiração completa |
+| --- | --- | --- | --- |
+| Lenta | 120 s | 180 s | 60 s |
+| Média | 80 s | 120 s | 40 s |
+| Rápida | 40 s | 60 s | 20 s |
+
+Os tempos são aproximados. O painel verifica a próxima cor a cada 1,5 s, 1 s ou 0,5 s. Ele pula valores repetidos e aguarda a confirmação do ajuste anterior antes de enviar outro. Se o controlador recusar uma cor, o efeito para.
+
+## Ciclo de cores e temperatura
 
 Em **Ciclo de cores**, escolha a tonalidade de partida. O ciclo percorre 12 passos. Com intervalos de 5 segundos, uma volta leva cerca de um minuto.
 
@@ -39,4 +58,8 @@ Em **Temperatura da CPU**, o painel consulta o sensor Intel `coretemp` no interv
 
 Essas faixas são referências visuais do aplicativo. O painel não controla a ventoinha nem altera os limites térmicos do computador.
 
-Para ambos os efeitos, escolha **5, 15 ou 30 segundos** e clique em **Aplicar**. Mantenha o painel aberto ou minimizado. Ao fechar a janela, o efeito para e a última cor permanece. Para trocar de modo ou intervalo, confirme novamente em **Aplicar**.
+Para o ciclo de cores e a temperatura, escolha **5, 15 ou 30 segundos** e clique em **Aplicar**.
+
+## Manter ou parar um efeito
+
+Mantenha o painel aberto ou minimizado. Ao fechar a janela, o efeito para e a última cor permanece. Para trocar de modo ou intervalo, confirme novamente em **Aplicar**.

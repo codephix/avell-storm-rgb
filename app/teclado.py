@@ -95,12 +95,32 @@ def temp():
     raise ValueError("Sensor da CPU indisponível.")
 
 
-def dynamic(mode, base, index):
-    if mode == 1:
+FIXED, CYCLE, TEMPERATURE, RAINBOW, GRADIENT, BREATH = range(6)
+SMOOTH = (RAINBOW, GRADIENT, BREATH)
+INTERVAL_MS = (1500, 1000, 500)
+
+
+def dynamic(mode, base, index, target=None):
+    if mode in (GRADIENT, BREATH):
+        # Percurso de ida e volta. A inversão mantém os dois extremos exatos.
+        steps = 40 if mode == GRADIENT else 20
+        position = steps - abs(index % (2 * steps) - steps)
+        if mode == BREATH:
+            target = tuple(round(v * 0.15) for v in base)
+        rgb = tuple(round(a + (b - a) * position / steps) for a, b in zip(base, target))
+        # Uma cor quase preta pode arredondar os três canais para zero.
+        if not any(channel(rgb)):
+            strongest = max(range(3), key=rgb.__getitem__)
+            return tuple(5 if i == strongest else 0 for i in range(3))
+        return rgb
+    if mode in (CYCLE, RAINBOW):
+        steps = 120 if mode == RAINBOW else 12
         h, s, v = colorsys.rgb_to_hsv(*(i / 255 for i in base))
         return tuple(
             round(i * 255)
-            for i in colorsys.hsv_to_rgb((h + index / 12) % 1, max(0.9, s), max(0.7, v))
+            for i in colorsys.hsv_to_rgb(
+                (h + (index % steps) / steps) % 1, max(0.9, s), max(0.7, v)
+            )
         )
     t = temp()
     return color(
@@ -108,6 +128,24 @@ def dynamic(mode, base, index):
         if t < 60
         else "#30E799" if t < 75 else "#FFB832" if t < 88 else "#FF384D"
     )
+
+
+def draw_gradient(widget, cr, app):
+    import cairo
+
+    width = widget.get_allocated_width()
+    height = widget.get_allocated_height()
+    try:
+        start = color(app.entry.get_text())
+        end = color(app.end_entry.get_text())
+    except ValueError:
+        return
+    gradient = cairo.LinearGradient(0, 0, width, 0)
+    for pos, rgb in enumerate((start, end)):
+        gradient.add_color_stop_rgb(pos, *(v / 255 for v in rgb))
+    rounded(cr, 0, (height - 12) / 2, width, 12, 6)
+    cr.set_source(gradient)
+    cr.fill()
 
 
 def rounded(cr, x, y, w, h, r):
@@ -205,6 +243,7 @@ class Panel(Gtk.Application):
         self.connected = False
         self.lit = True
         self.preview = color("#39BFFF")
+        self.after_write = None
         self.last = None
         self.original = None
 
@@ -232,14 +271,15 @@ class Panel(Gtk.Application):
             show_close_button=True,
         )
         self.win.set_titlebar(bar)
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, margin=22)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10, margin=20)
         box.set_size_request(500, -1)
         self.win.add(box)
         self.art = Gtk.DrawingArea()
         self.art.set_size_request(500, 154)
         self.art.connect("draw", draw, self)
         box.add(self.art)
-        box.add(label("COR DO TECLADO", "section"))
+        self.color_label = label("COR DO TECLADO", "section")
+        box.add(self.color_label)
         colors = Gtk.Box(spacing=8, homogeneous=True)
         for text, name in zip(COLORS, NAMES):
             sw = button("", lambda b, s=text: self.choose(s), "swatch")
@@ -254,7 +294,27 @@ class Panel(Gtk.Application):
             text=hexcolor(self.preview), max_length=7, width_chars=10
         )
         self.entry.connect("changed", self.edit)
-        box.add(row(self.entry, button("Escolher outra cor…", self.picker)))
+        box.add(
+            row(
+                self.entry,
+                button("Escolher outra cor…", lambda b: self.picker(self.entry)),
+            )
+        )
+        self.end_entry = Gtk.Entry(text="#F350CC", max_length=7, width_chars=9)
+        self.end_entry.get_accessible().set_name("Segunda cor do degradê")
+        self.end_entry.connect("changed", self.edit)
+        self.strip = Gtk.DrawingArea()
+        self.strip.set_size_request(96, 16)
+        self.end_row = row(
+            self.strip,
+            self.end_entry,
+            button("Segunda cor…", lambda b: self.picker(self.end_entry)),
+        )
+        self.strip.connect("draw", draw_gradient, self)
+        self.end_row.show_all()
+        self.end_row.set_no_show_all(True)
+        self.end_row.hide()
+        box.add(self.end_row)
         box.add(label("BRILHO", "section"))
         self.light = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 1, 4, 1)
         self.light.set_value(3)
@@ -264,15 +324,31 @@ class Panel(Gtk.Application):
         self.light.connect("value-changed", self.adjust)
         box.add(self.light)
         box.add(label("MODO", "section"))
-        self.mode = combo(["Cor fixa", "Ciclo de cores", "Temperatura da CPU"])
+        self.mode = combo(
+            [
+                "Cor fixa",
+                "Ciclo de cores",
+                "Temperatura da CPU",
+                "Arco-íris suave",
+                "Degradê personalizado",
+                "Respiração",
+            ]
+        )
         self.speed = combo(
             ["A cada 5 segundos", "A cada 15 segundos", "A cada 30 segundos"]
         )
         self.speed.set_active(1)
         self.speed.set_sensitive(False)
+        self.pace = combo(["Lenta", "Média", "Rápida"])
+        self.pace.set_active(1)
+        self.pace.get_accessible().set_name("Velocidade da transição")
+        self.pace.connect("changed", self.adjust)
+        self.timing = Gtk.Stack()
+        self.timing.add_named(self.speed, "interval")
+        self.timing.add_named(self.pace, "pace")
         self.mode.connect("changed", self.adjust)
         self.speed.connect("changed", self.adjust)
-        box.add(row(self.mode, self.speed))
+        box.add(row(self.mode, self.timing))
         self.note = label("")
         self.note.set_line_wrap(True)
         self.note.set_max_width_chars(58)
@@ -327,6 +403,7 @@ class Panel(Gtk.Application):
         self.applybtn.set_sensitive(not self.blocked)
         self.controls.set_sensitive(not self.busy)
         self.entry.set_sensitive(not self.busy)
+        self.end_row.set_sensitive(not self.busy)
         self.offbtn.set_sensitive(self.connected)
         self.resetbtn.set_sensitive(
             self.connected and self.original is not None and any(self.original[:3])
@@ -341,7 +418,14 @@ class Panel(Gtk.Application):
     def adjust(self, *args):
         self.stop()
         self.lit = True
-        self.speed.set_sensitive(self.mode.get_active() != 0)
+        kind = self.mode.get_active()
+        self.speed.set_sensitive(kind != FIXED)
+        self.timing.set_visible_child_name("pace" if kind in SMOOTH else "interval")
+        self.end_row.set_visible(kind == GRADIENT)
+        self.color_label.set_text(
+            "PRIMEIRA COR" if kind == GRADIENT else "COR DO TECLADO"
+        )
+        self.strip.queue_draw()
         self.art.queue_draw()
         if self.blocked:
             self.note.set_text(
@@ -370,19 +454,20 @@ class Panel(Gtk.Application):
         self.entry.set_text(text)
         self.edit(self.entry)
 
-    def picker(self, *args):
+    def picker(self, entry):
         dlg = Gtk.ColorChooserDialog(title="Escolha uma cor", transient_for=self.win)
         dlg.set_use_alpha(False)
         rgba = Gdk.RGBA()
-        rgba.parse(hexcolor(self.preview))
+        if not rgba.parse(entry.get_text()):
+            rgba.parse(hexcolor(self.preview))
         dlg.set_rgba(rgba)
         if dlg.run() == Gtk.ResponseType.OK:
             v = dlg.get_rgba()
-            self.choose(hexcolor(round(i * 255) for i in (v.red, v.green, v.blue)))
+            entry.set_text(hexcolor(round(i * 255) for i in (v.red, v.green, v.blue)))
         dlg.destroy()
 
     def apply(self, *args):
-        if self.blocked or self.busy:
+        if self.blocked or self.defer(self.apply):
             return
         self.stop()
         if not self.connected:
@@ -393,12 +478,27 @@ class Panel(Gtk.Application):
             if not any(channel(self.base)):
                 raise ValueError("Cor abaixo do mínimo. Use Apagar para desligar.")
             self.kind = self.mode.get_active()
+            self.target = None
+            if self.kind == GRADIENT:
+                self.target = color(self.end_entry.get_text())
+                if not any(channel(self.target)):
+                    raise ValueError("A segunda cor está abaixo do mínimo do teclado.")
+                if channel(self.target) == channel(self.base):
+                    raise ValueError("Escolha duas cores diferentes para o degradê.")
             self.index = 0
             self.send(
-                dynamic(self.kind, self.base, 0) if self.kind else self.base,
+                (
+                    dynamic(self.kind, self.base, 0, self.target)
+                    if self.kind
+                    else self.base
+                ),
                 int(self.light.get_value()),
             )
-            if self.kind:
+            if self.kind in SMOOTH:
+                self.timer = GLib.timeout_add(
+                    INTERVAL_MS[self.pace.get_active()], self.tick
+                )
+            elif self.kind:
                 self.timer = GLib.timeout_add_seconds(
                     (5, 15, 30)[self.speed.get_active()], self.tick
                 )
@@ -410,7 +510,7 @@ class Panel(Gtk.Application):
             return True
         try:
             self.index += 1
-            next_color = dynamic(self.kind, self.base, self.index)
+            next_color = dynamic(self.kind, self.base, self.index, self.target)
             if self.last[:3] != channel(next_color):
                 self.send(next_color, -1)
             return True
@@ -419,7 +519,16 @@ class Panel(Gtk.Application):
             self.note.set_text(str(e))
             return False
 
+    def defer(self, action):
+        # Um clique no meio de uma transição deve aguardar a confirmação do teclado.
+        if self.busy and self.connected:
+            self.stop()
+            self.after_write = action
+        return self.busy
+
     def off(self, *args):
+        if self.defer(self.off):
+            return
         self.stop()
         self.send(
             (
@@ -431,6 +540,8 @@ class Panel(Gtk.Application):
         )
 
     def reset(self, *args):
+        if self.defer(self.reset):
+            return
         self.stop()
         self.mode.set_active(0)
         self.light.set_value(max(1, self.original[3]))
@@ -449,7 +560,8 @@ class Panel(Gtk.Application):
                 None,
             )
             return
-        self.refresh()
+        if level != -1:
+            self.refresh()
 
         def job():
             try:
@@ -480,6 +592,9 @@ class Panel(Gtk.Application):
                 )
             )
         self.refresh()
+        action, self.after_write = self.after_write, None
+        if action and (not error or action == self.win.close):
+            action()
         return False
 
     def activate_driver(self):
@@ -537,7 +652,7 @@ class Panel(Gtk.Application):
         return False
 
     def close(self, *args):
-        if self.busy:
+        if self.defer(self.win.close):
             return True
         self.stop()
         return False

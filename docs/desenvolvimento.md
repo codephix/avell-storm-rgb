@@ -9,7 +9,7 @@ git clone https://github.com/codephix/avell-storm-rgb.git
 cd avell-storm-rgb
 ```
 
-A branch `main` acompanha o desenvolvimento. Para reproduzir os arquivos da versão 1.0.0, use `git switch --detach v1.0.0` em uma cópia limpa antes de compilar. A documentação em `main` evolui separadamente.
+A branch `main` acompanha o desenvolvimento. Para reproduzir os arquivos da versão 1.1.0, use `git switch --detach v1.1.0` em uma cópia limpa antes de compilar. A documentação em `main` evolui separadamente.
 
 ## Componentes
 
@@ -45,13 +45,13 @@ O primeiro teste cobre uma configuração aceita e recusas por placa, kernel, Se
 
 ## Compilar e conferir o pacote
 
-A versão 1.0.0 requer um ambiente Ubuntu amd64 com os cabeçalhos exatos do kernel de destino.
+A versão 1.1.0 requer um ambiente Ubuntu amd64 com os cabeçalhos exatos do kernel de destino.
 
 ```bash
 sudo apt install build-essential kmod zip python3 dpkg-dev linux-headers-7.0.0-48-generic
 bash build.sh
 (cd dist && sha256sum --check SHA256SUMS)
-dpkg-deb --info dist/avell-storm-rgb_1.0.0_amd64.deb
+dpkg-deb --info dist/avell-storm-rgb_1.1.0_amd64.deb
 ```
 
 O script compila o módulo em uma pasta temporária, confere o nome e a versão de kernel do binário e gera o `.deb`, o ZIP de fontes e `SHA256SUMS` em `dist/`. Essa etapa não instala nem carrega o módulo. O pacote inclui os fontes correspondentes em `/usr/share/doc/avell-storm-rgb/source`.
